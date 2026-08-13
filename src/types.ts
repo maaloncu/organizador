@@ -11,3 +11,15 @@ export interface Subject {
 }
 
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'] as const
+
+export const emptyRow = (): Subject => ({
+  id: crypto.randomUUID(),
+  nombre: '',
+  dia: DIAS[0],
+  horaInicio: '',
+  horaFin: '',
+  profesor: '',
+  criterio: '',
+  peso: 0,
+  fechaEntrega: '',
+})

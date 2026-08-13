@@ -6,20 +6,8 @@ import {
   useReactTable,
   type CellContext,
 } from '@tanstack/react-table'
-import { DIAS, type Subject } from '../types'
+import { DIAS, emptyRow, type Subject } from '../types'
 import { extractCriterios } from '../lib/pdfParser'
-
-export const emptyRow = (): Subject => ({
-  id: crypto.randomUUID(),
-  nombre: '',
-  dia: DIAS[0],
-  horaInicio: '',
-  horaFin: '',
-  profesor: '',
-  criterio: '',
-  peso: 0,
-  fechaEntrega: '',
-})
 
 // Editable text/number/date cell, commits on blur.
 function EditableCell({ getValue, row, column, table }: CellContext<Subject, any>) {

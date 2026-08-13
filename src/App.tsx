@@ -1,17 +1,62 @@
-import { useState } from 'react'
-import SubjectGrid, { emptyRow } from './components/SubjectGrid'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import SubjectGrid from './components/SubjectGrid'
 import Calendar from './components/Calendar'
 import type { Subject } from './types'
+import { loadFromStorage, mergeImported, saveToStorage } from './lib/storage'
 
 type Tab = 'grid' | 'calendario'
 
 function App() {
-  const [data, setData] = useState<Subject[]>([emptyRow()])
+  const [data, setData] = useState<Subject[]>(loadFromStorage)
   const [tab, setTab] = useState<Tab>('grid')
+  const [importError, setImportError] = useState<string | null>(null)
+  const importRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => saveToStorage(data), [data])
+
+  const exportJson = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'organizador.json'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const importJson = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      setData(mergeImported(JSON.parse(await file.text())))
+      setImportError(null)
+    } catch {
+      setImportError('JSON inválido: debe ser un export de este organizador.')
+    }
+  }
 
   return (
     <div className="min-h-screen bg-gray-100 p-6">
-      <h1 className="text-2xl font-semibold mb-4 text-gray-800">Organizador Universitario</h1>
+      <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
+        <h1 className="text-2xl font-semibold text-gray-800">Organizador Universitario</h1>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={exportJson}
+            className="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-sm text-gray-700"
+          >
+            ⭳ Exportar JSON
+          </button>
+          <button
+            onClick={() => importRef.current?.click()}
+            className="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-sm text-gray-700"
+          >
+            ⭱ Importar JSON
+          </button>
+          <input ref={importRef} type="file" accept="application/json" onChange={importJson} className="hidden" />
+        </div>
+      </div>
+      {importError && <p className="text-sm text-red-600 mb-3">{importError}</p>}
 
       <div className="flex gap-2 mb-4">
         {(['grid', 'calendario'] as const).map((t) => (
