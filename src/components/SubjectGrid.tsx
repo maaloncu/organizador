@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import {
   createColumnHelper,
   flexRender,
@@ -9,7 +9,7 @@ import {
 import { DIAS, type Subject } from '../types'
 import { extractCriterios } from '../lib/pdfParser'
 
-const emptyRow = (): Subject => ({
+export const emptyRow = (): Subject => ({
   id: crypto.randomUUID(),
   nombre: '',
   dia: DIAS[0],
@@ -18,13 +18,15 @@ const emptyRow = (): Subject => ({
   profesor: '',
   criterio: '',
   peso: 0,
+  fechaEntrega: '',
 })
 
-// Editable text/number cell, commits on blur.
+// Editable text/number/date cell, commits on blur.
 function EditableCell({ getValue, row, column, table }: CellContext<Subject, any>) {
   const initial = getValue()
   const [value, setValue] = useState(initial)
   const isNumber = column.id === 'peso'
+  const isDate = column.id === 'fechaEntrega'
 
   const commit = () => {
     table.options.meta?.updateData(row.index, column.id, isNumber ? Number(value) || 0 : value)
@@ -32,7 +34,7 @@ function EditableCell({ getValue, row, column, table }: CellContext<Subject, any
 
   return (
     <input
-      type={isNumber ? 'number' : 'text'}
+      type={isNumber ? 'number' : isDate ? 'date' : 'text'}
       className="w-full h-full px-2 py-1 bg-transparent outline-none focus:bg-white focus:ring-2 focus:ring-blue-400 rounded"
       value={value as string | number}
       onChange={(e) => setValue(e.target.value)}
@@ -67,11 +69,15 @@ const columns = [
   columnHelper.accessor('profesor', { header: 'Profesor', cell: EditableCell }),
   columnHelper.accessor('criterio', { header: 'Criterio evaluación', cell: EditableCell }),
   columnHelper.accessor('peso', { header: 'Peso (%)', cell: EditableCell }),
+  columnHelper.accessor('fechaEntrega', { header: 'Entrega', cell: EditableCell }),
 ]
 
-export default function SubjectGrid() {
-  const [data, setData] = useState<Subject[]>([emptyRow()])
+interface SubjectGridProps {
+  data: Subject[]
+  setData: Dispatch<SetStateAction<Subject[]>>
+}
 
+export default function SubjectGrid({ data, setData }: SubjectGridProps) {
   const table = useReactTable({
     data,
     columns,

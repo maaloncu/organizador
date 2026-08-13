@@ -6,7 +6,7 @@ Organizador de asignaturas tipo Excel: horario de clases, criterios de evaluaci�
 
 - [x] Hito 1 — Grid editable (asignatura, día, horario, profesor, criterio, peso)
 - [x] Hito 2 — Importar PDF de guía docente y extraer tabla de evaluación
-- [ ] Hito 3 — Vista calendario semanal/mensual
+- [x] Hito 3 — Vista calendario semanal/mensual con clases y entregas
 - [ ] Hito 4 — Persistencia (localStorage) y exportar/importar JSON
 - [ ] Hito 5 — Instalador de escritorio para Windows (Tauri)
 
@@ -17,10 +17,10 @@ npm install
 npm run dev       # http://localhost:5173
 ```
 
-- Edita las celdas de la tabla haciendo clic sobre ellas.
-- **+ Añadir asignatura**: nueva fila vacía.
-- **✕**: elimina la fila.
+- Pestaña **Tabla**: edita las celdas haciendo clic. **+ Añadir asignatura** crea una fila vacía, **✕** la elimina.
 - **Importar PDF**: sube una guía docente; si detecta una tabla de evaluación (criterio + peso %), añade filas al grid automáticamente.
+- Columna **Entrega**: fecha límite de esa fila (criterio de evaluación); aparece marcada en el calendario.
+- Pestaña **Calendario**: vista **Semana** (horario recurrente por día/hora) y **Mes** (clases del día + entregas con 📌, con navegación entre meses).
 
 ## Stack
 
