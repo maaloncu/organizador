@@ -45,13 +45,13 @@ function App() {
             onClick={exportJson}
             className="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-sm text-gray-700"
           >
-            ⭳ Exportar JSON
+            ↓ Exportar JSON
           </button>
           <button
             onClick={() => importRef.current?.click()}
             className="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-sm text-gray-700"
           >
-            ⭱ Importar JSON
+            ↑ Importar JSON
           </button>
           <input ref={importRef} type="file" accept="application/json" onChange={importJson} className="hidden" />
         </div>
