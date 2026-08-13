@@ -8,7 +8,7 @@ Organizador de asignaturas tipo Excel: horario de clases, criterios de evaluaci�
 - [x] Hito 2 — Importar PDF de guía docente y extraer tabla de evaluación
 - [x] Hito 3 — Vista calendario semanal/mensual con clases y entregas
 - [x] Hito 4 — Persistencia (localStorage) y exportar/importar JSON
-- [ ] Hito 5 — Instalador de escritorio para Windows (Tauri)
+- [x] Hito 5 — Instalador de escritorio para Windows (Tauri)
 
 ## Uso
 
@@ -31,9 +31,19 @@ React + TypeScript + Vite + Tailwind CSS v4 + TanStack Table v8 + pdfjs-dist.
 
 ```bash
 npm run build   # type-check + build de producción
+npm run test    # self-checks de src/lib
 npm run lint     # oxlint
 ```
 
 ## Windows
 
-Por ahora la app corre como web local (`npm run dev`). Un instalador nativo de Windows (Tauri) está planificado para el Hito 5, una vez cerradas las funciones principales.
+La app se empaqueta como escritorio con [Tauri](https://tauri.app) (`src-tauri/`).
+
+- **Descargar**: cada tag `vX.Y.Z` dispara [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml), que compila un instalador `.msi`/`.exe` en un runner de Windows y lo publica como GitHub Release (borrador). También se puede lanzar a mano desde la pestaña Actions ("Run workflow") sin necesidad de tag.
+- **Instalar**: descarga el `.exe`/`.msi` de la Release y ejecútalo — no requiere Node ni Rust en la máquina del usuario final.
+- **Compilar en local** (requiere [Rust](https://rustup.rs/) instalado, solo para desarrolladores):
+  ```bash
+  npm install
+  npm run tauri build   # genera el instalador en src-tauri/target/release/bundle/
+  npm run tauri dev     # ventana de escritorio en modo desarrollo
+  ```
