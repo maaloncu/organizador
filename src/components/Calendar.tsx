@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DIAS, type Subject } from '../types'
+import { DIAS, type Subject, type SubjectCard } from '../types'
 
 const HOURS = Array.from({ length: 14 }, (_, i) => 8 + i) // 08:00–21:00
 const DIA_SHORT = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']
@@ -50,7 +50,7 @@ function toIsoDate(d: Date): string {
   return d.toLocaleDateString('sv-SE') // yyyy-mm-dd in local time
 }
 
-function MonthView({ subjects }: { subjects: Subject[] }) {
+function MonthView({ subjects, cards }: { subjects: Subject[]; cards: SubjectCard[] }) {
   const [cursor, setCursor] = useState(() => new Date())
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
@@ -94,6 +94,9 @@ function MonthView({ subjects }: { subjects: Subject[] }) {
           const dayName = DIAS[(date.getDay() + 6) % 7] // undefined on Sunday, no classes match
           const todaysClasses = subjects.filter((s) => s.dia === dayName && s.nombre)
           const todaysEntregas = subjects.filter((s) => s.fechaEntrega === iso)
+          const todaysCardItems = cards.flatMap((card) =>
+            card.items.filter((item) => item.fecha === iso).map((item) => ({ card, item })),
+          )
           return (
             <div key={iso} className="bg-white min-h-20 p-1 space-y-0.5 overflow-hidden">
               <div className="text-gray-500">{day}</div>
@@ -107,6 +110,17 @@ function MonthView({ subjects }: { subjects: Subject[] }) {
                   📌 {c.criterio || c.nombre || 'Entrega'}
                 </div>
               ))}
+              {todaysCardItems.map(({ card, item }) =>
+                item.tipo === 'clase' ? (
+                  <div key={item.id} className="bg-emerald-50 text-emerald-700 rounded px-1 truncate">
+                    📖 {card.nombre}: {item.titulo}
+                  </div>
+                ) : (
+                  <div key={item.id} className="bg-red-50 text-red-700 rounded px-1 truncate">
+                    📌 {card.nombre}: {item.titulo}
+                  </div>
+                ),
+              )}
             </div>
           )
         })}
@@ -115,7 +129,7 @@ function MonthView({ subjects }: { subjects: Subject[] }) {
   )
 }
 
-export default function Calendar({ subjects }: { subjects: Subject[] }) {
+export default function Calendar({ subjects, cards }: { subjects: Subject[]; cards: SubjectCard[] }) {
   const [view, setView] = useState<'semana' | 'mes'>('semana')
 
   return (
@@ -133,7 +147,7 @@ export default function Calendar({ subjects }: { subjects: Subject[] }) {
           </button>
         ))}
       </div>
-      {view === 'semana' ? <WeekView subjects={subjects} /> : <MonthView subjects={subjects} />}
+      {view === 'semana' ? <WeekView subjects={subjects} /> : <MonthView subjects={subjects} cards={cards} />}
     </div>
   )
 }

@@ -1,21 +1,32 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import SubjectGrid from './components/SubjectGrid'
 import Calendar from './components/Calendar'
-import type { Subject } from './types'
-import { loadFromStorage, mergeImported, saveToStorage } from './lib/storage'
+import SubjectCards from './components/SubjectCards'
+import type { Subject, SubjectCard } from './types'
+import {
+  loadFromStorage,
+  loadCardsFromStorage,
+  mergeImportedBundle,
+  saveCardsToStorage,
+  saveToStorage,
+} from './lib/storage'
 
-type Tab = 'grid' | 'calendario'
+type Tab = 'grid' | 'calendario' | 'tarjetas'
+
+const TAB_LABEL: Record<Tab, string> = { grid: 'Tabla', calendario: 'Calendario', tarjetas: 'Tarjetas' }
 
 function App() {
   const [data, setData] = useState<Subject[]>(loadFromStorage)
+  const [cards, setCards] = useState<SubjectCard[]>(loadCardsFromStorage)
   const [tab, setTab] = useState<Tab>('grid')
   const [importError, setImportError] = useState<string | null>(null)
   const importRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => saveToStorage(data), [data])
+  useEffect(() => saveCardsToStorage(cards), [cards])
 
   const exportJson = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify({ subjects: data, cards }, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -29,7 +40,9 @@ function App() {
     e.target.value = ''
     if (!file) return
     try {
-      setData(mergeImported(JSON.parse(await file.text())))
+      const bundle = mergeImportedBundle(JSON.parse(await file.text()))
+      setData(bundle.subjects)
+      setCards(bundle.cards)
       setImportError(null)
     } catch {
       setImportError('JSON inválido: debe ser un export de este organizador.')
@@ -59,7 +72,7 @@ function App() {
       {importError && <p className="text-sm text-red-600 mb-3">{importError}</p>}
 
       <div className="flex gap-2 mb-4">
-        {(['grid', 'calendario'] as const).map((t) => (
+        {(['grid', 'calendario', 'tarjetas'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -67,12 +80,14 @@ function App() {
               tab === t ? 'bg-gray-800 text-white' : 'bg-white text-gray-700 border border-gray-300'
             }`}
           >
-            {t === 'grid' ? 'Tabla' : 'Calendario'}
+            {TAB_LABEL[t]}
           </button>
         ))}
       </div>
 
-      {tab === 'grid' ? <SubjectGrid data={data} setData={setData} /> : <Calendar subjects={data} />}
+      {tab === 'grid' && <SubjectGrid data={data} setData={setData} />}
+      {tab === 'calendario' && <Calendar subjects={data} cards={cards} />}
+      {tab === 'tarjetas' && <SubjectCards cards={cards} setCards={setCards} subjects={data} />}
     </div>
   )
 }

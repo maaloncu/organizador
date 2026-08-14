@@ -1,12 +1,13 @@
 import { GlobalWorkerOptions, getDocument } from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { parseCriteriosFromLines, type Criterio } from './criterios'
+import { parseSessionsFromLines, type Sesion } from './calendarSessions'
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
-export type { Criterio }
+export type { Criterio, Sesion }
 
-export async function extractCriterios(file: File): Promise<Criterio[]> {
+async function pdfToLines(file: File): Promise<string[]> {
   const buffer = await file.arrayBuffer()
   const pdf = await getDocument({ data: buffer }).promise
 
@@ -26,6 +27,13 @@ export async function extractCriterios(file: File): Promise<Criterio[]> {
       lines.push(parts.join(' ').replace(/\s+/g, ' ').trim())
     }
   }
+  return lines
+}
 
-  return parseCriteriosFromLines(lines)
+export async function extractCriterios(file: File): Promise<Criterio[]> {
+  return parseCriteriosFromLines(await pdfToLines(file))
+}
+
+export async function extractSessions(file: File): Promise<Sesion[]> {
+  return parseSessionsFromLines(await pdfToLines(file))
 }

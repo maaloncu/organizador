@@ -23,3 +23,30 @@ export const emptyRow = (): Subject => ({
   peso: 0,
   fechaEntrega: '',
 })
+
+// Tarjeta creada al importar un PDF (guía docente o calendario académico).
+// No toca la Tabla — el usuario la vincula a una asignatura poniéndole el
+// mismo nombre (ver SubjectCards.tsx).
+export interface CardItem {
+  id: string
+  tipo: 'entrega' | 'clase'
+  titulo: string
+  fecha: string // ISO yyyy-mm-dd, puede quedar vacía (el usuario la rellena)
+  hora: string // HH:MM, opcional
+  peso: number // %, solo relevante si tipo === 'entrega'
+}
+
+export interface SubjectCard {
+  id: string
+  nombre: string
+  items: CardItem[]
+}
+
+export const emptyCardItem = (tipo: CardItem['tipo']): CardItem => ({
+  id: crypto.randomUUID(),
+  tipo,
+  titulo: '',
+  fecha: '',
+  hora: '',
+  peso: 0,
+})

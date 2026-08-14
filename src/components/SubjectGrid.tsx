@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import {
   createColumnHelper,
   flexRender,
@@ -7,7 +7,6 @@ import {
   type CellContext,
 } from '@tanstack/react-table'
 import { DIAS, emptyRow, type Subject } from '../types'
-import { extractCriterios } from '../lib/pdfParser'
 
 // Editable text/number/date cell, commits on blur.
 function EditableCell({ getValue, row, column, table }: CellContext<Subject, any>) {
@@ -82,34 +81,6 @@ export default function SubjectGrid({ data, setData }: SubjectGridProps) {
   const addRow = () => setData((old) => [...old, emptyRow()])
   const deleteRow = (id: string) => setData((old) => old.filter((r) => r.id !== id))
 
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const [importing, setImporting] = useState(false)
-  const [importError, setImportError] = useState<string | null>(null)
-
-  const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = '' // allow re-selecting the same file
-    if (!file) return
-    setImporting(true)
-    setImportError(null)
-    try {
-      const criterios = await extractCriterios(file)
-      if (criterios.length === 0) {
-        setImportError('No se detectaron criterios de evaluación (busca líneas con un %).')
-        return
-      }
-      const nombre = file.name.replace(/\.pdf$/i, '')
-      setData((old) => [
-        ...old,
-        ...criterios.map((c) => ({ ...emptyRow(), nombre, criterio: c.criterio, peso: c.peso })),
-      ])
-    } catch {
-      setImportError('No se pudo leer el PDF.')
-    } finally {
-      setImporting(false)
-    }
-  }
-
   const totalPeso = data.reduce((sum, r) => sum + (Number(r.peso) || 0), 0)
 
   return (
@@ -155,29 +126,12 @@ export default function SubjectGrid({ data, setData }: SubjectGridProps) {
       </div>
 
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={addRow}
-            className="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
-          >
-            + Añadir asignatura
-          </button>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={importing}
-            className="px-3 py-1.5 bg-gray-700 text-white rounded hover:bg-gray-800 text-sm disabled:opacity-50"
-          >
-            {importing ? 'Leyendo PDF…' : '📄 Importar guía docente (PDF)'}
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/pdf"
-            onChange={handleFile}
-            className="hidden"
-          />
-          {importError && <span className="text-sm text-red-600">{importError}</span>}
-        </div>
+        <button
+          onClick={addRow}
+          className="px-3 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
+        >
+          + Añadir asignatura
+        </button>
         <span className={`text-sm font-medium ${totalPeso === 100 ? 'text-green-600' : 'text-amber-600'}`}>
           Peso total: {totalPeso}%
         </span>
