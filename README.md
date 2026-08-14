@@ -9,7 +9,7 @@ Organizador de asignaturas tipo Excel: horario de clases, criterios de evaluaci�
 - [x] Hito 3 — Vista calendario semanal/mensual con clases y entregas
 - [x] Hito 4 — Persistencia (localStorage) y exportar/importar JSON
 - [x] Hito 5 — Instalador de escritorio para Windows (Tauri)
-- [x] Hito 6 — Tarjetas de asignatura (import de guías y calendarios PDF) vinculables a la Tabla
+- [x] Hito 6 — Ficha por asignatura (Tarjetas) + import de guías/calendarios PDF directo al Calendario
 
 ## Uso
 
@@ -20,11 +20,9 @@ npm run dev       # http://localhost:5173
 
 - Pestaña **Tabla**: edita las celdas haciendo clic. **+ Añadir asignatura** crea una fila vacía, **✕** la elimina.
 - Columna **Entrega**: fecha límite de esa fila (criterio de evaluación); aparece marcada en el calendario.
-- Pestaña **Calendario**: vista **Semana** (horario recurrente por día/hora) y **Mes** (clases del día + entregas con 📌, más las sesiones/entregas de tarjetas vinculadas, con navegación entre meses).
-- Pestaña **Tarjetas**:
-  - **Importar guía docente (PDF)** crea una tarjeta con los criterios de evaluación detectados (criterio + peso %) — no toca la Tabla.
-  - **Importar calendario (PDF)** crea una tarjeta con las sesiones/clases con fecha detectadas en un calendario académico (listados tipo "3-sept 9:00 Título" o "1. 03/09/2026 08:00 Título: Profesor"). No entiende tablas de rotación muy irregulares (código de colores sin texto) ni calendarios oficiales de "días no lectivos" — para esos, mejor editar la Tabla a mano.
-  - **Vincular a**: elige una asignatura ya existente en la Tabla para que la tarjeta use su mismo nombre (así el Calendario muestra sus entregas/clases bajo esa asignatura). Es solo un atajo — el campo nombre de la tarjeta es editable a mano en cualquier momento.
+- Pestaña **Calendario**: vista **Semana** (horario recurrente por día/hora) y **Mes** (clases del día + entregas con 📌, más las sesiones (📖) y entregas de PDFs importados, directamente, sin pasos intermedios).
+- **Importar guía docente (PDF)** / **Importar calendario (PDF)** (botones en la pestaña Tarjetas): extraen criterios de evaluación o sesiones con fecha del PDF y se asocian **automáticamente** por nombre (el del archivo) a una asignatura — si no existe todavía en la Tabla, se crea. Sin paso manual de "vincular". El calendario académico no entiende tablas de rotación muy irregulares (código de colores sin texto); para esos, mejor editar la Tabla/Tarjeta a mano.
+- Pestaña **Tarjetas**: una ficha cuadrada por asignatura (solo el nombre). Al hacer clic muestra el detalle completo — horario, criterios de evaluación y sesiones de clase — todo editable ahí mismo.
 - Los datos (Tabla + Tarjetas) se guardan solos en el navegador (localStorage). **Exportar JSON** descarga una copia de ambos; **Importar JSON** la carga (sustituye los datos actuales). Sigue aceptando JSONs exportados antes de que existieran las tarjetas.
 
 ## Stack

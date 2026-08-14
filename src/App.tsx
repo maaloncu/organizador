@@ -87,7 +87,7 @@ function App() {
 
       {tab === 'grid' && <SubjectGrid data={data} setData={setData} />}
       {tab === 'calendario' && <Calendar subjects={data} cards={cards} />}
-      {tab === 'tarjetas' && <SubjectCards cards={cards} setCards={setCards} subjects={data} />}
+      {tab === 'tarjetas' && <SubjectCards cards={cards} setCards={setCards} subjects={data} setSubjects={setData} />}
     </div>
   )
 }

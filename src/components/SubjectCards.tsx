@@ -1,44 +1,35 @@
 import { useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
-import { emptyCardItem, type CardItem, type Subject, type SubjectCard } from '../types'
+import { emptyCardItem, emptyRow, type CardItem, type Subject, type SubjectCard } from '../types'
 import { extractCriterios, extractSessions } from '../lib/pdfParser'
 
 interface Props {
   cards: SubjectCard[]
   setCards: Dispatch<SetStateAction<SubjectCard[]>>
   subjects: Subject[]
+  setSubjects: Dispatch<SetStateAction<Subject[]>>
 }
 
-export default function SubjectCards({ cards, setCards, subjects }: Props) {
-  const nombresAsignaturas = [...new Set(subjects.map((s) => s.nombre).filter(Boolean))]
-
+export default function SubjectCards({ cards, setCards, subjects, setSubjects }: Props) {
   const criterioInputRef = useRef<HTMLInputElement>(null)
   const sesionesInputRef = useRef<HTMLInputElement>(null)
   const [importing, setImporting] = useState<'criterios' | 'sesiones' | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
 
-  const updateCard = (id: string, patch: Partial<SubjectCard>) =>
-    setCards((old) => old.map((c) => (c.id === id ? { ...c, ...patch } : c)))
+  // Une nombres de la Tabla y de las tarjetas: una ficha por asignatura conocida.
+  const nombres = [...new Set([...subjects.map((s) => s.nombre), ...cards.map((c) => c.nombre)])].filter(Boolean)
 
-  const updateItem = (cardId: string, itemId: string, patch: Partial<CardItem>) =>
-    setCards((old) =>
-      old.map((c) =>
-        c.id !== cardId
-          ? c
-          : { ...c, items: c.items.map((it) => (it.id === itemId ? { ...it, ...patch } : it)) },
-      ),
-    )
-
-  const deleteItem = (cardId: string, itemId: string) =>
-    setCards((old) =>
-      old.map((c) => (c.id !== cardId ? c : { ...c, items: c.items.filter((it) => it.id !== itemId) })),
-    )
-
-  const addItem = (cardId: string, tipo: CardItem['tipo']) =>
-    setCards((old) =>
-      old.map((c) => (c.id !== cardId ? c : { ...c, items: [...c.items, emptyCardItem(tipo)] })),
-    )
-
-  const deleteCard = (id: string) => setCards((old) => old.filter((c) => c.id !== id))
+  // Se llama tras cada importación de PDF: la tarjeta se asocia por nombre sin
+  // paso manual, y si esa asignatura no existe todavía en la Tabla se crea vacía.
+  const addOrMergeCard = (nombre: string, items: CardItem[]) => {
+    setCards((old) => {
+      const existing = old.find((c) => c.nombre === nombre)
+      if (existing) return old.map((c) => (c === existing ? { ...c, items: [...c.items, ...items] } : c))
+      return [...old, { id: crypto.randomUUID(), nombre, items }]
+    })
+    setSubjects((old) => (old.some((s) => s.nombre === nombre) ? old : [...old, { ...emptyRow(), nombre }]))
+    setSelected(nombre)
+  }
 
   const handleImport = async (e: ChangeEvent<HTMLInputElement>, tipo: CardItem['tipo']) => {
     const file = e.target.files?.[0]
@@ -54,21 +45,20 @@ export default function SubjectCards({ cards, setCards, subjects }: Props) {
           setImportError('No se detectaron criterios de evaluación (busca líneas con un %).')
           return
         }
-        const items = criterios.map((c) => ({ ...emptyCardItem('entrega' as const), titulo: c.criterio, peso: c.peso }))
-        setCards((old) => [...old, { id: crypto.randomUUID(), nombre, items }])
+        addOrMergeCard(
+          nombre,
+          criterios.map((c) => ({ ...emptyCardItem('entrega' as const), titulo: c.criterio, peso: c.peso })),
+        )
       } else {
         const sesiones = await extractSessions(file)
         if (sesiones.length === 0) {
           setImportError('No se detectaron sesiones con fecha en este PDF (calendarios muy irregulares, como tablas de rotación, no se parsean).')
           return
         }
-        const items = sesiones.map((s) => ({
-          ...emptyCardItem('clase' as const),
-          titulo: s.titulo,
-          fecha: s.fecha,
-          hora: s.hora,
-        }))
-        setCards((old) => [...old, { id: crypto.randomUUID(), nombre, items }])
+        addOrMergeCard(
+          nombre,
+          sesiones.map((s) => ({ ...emptyCardItem('clase' as const), titulo: s.titulo, fecha: s.fecha, hora: s.hora })),
+        )
       }
     } catch {
       setImportError('No se pudo leer el PDF.')
@@ -99,110 +89,165 @@ export default function SubjectCards({ cards, setCards, subjects }: Props) {
         {importError && <span className="text-sm text-red-600">{importError}</span>}
       </div>
 
-      {cards.length === 0 && (
+      {selected ? (
+        <SubjectDetail
+          nombre={selected}
+          onBack={() => setSelected(null)}
+          subjects={subjects}
+          cards={cards}
+          setCards={setCards}
+        />
+      ) : nombres.length === 0 ? (
         <p className="text-sm text-gray-500">
-          Sin tarjetas todavía. Importa una guía docente o un calendario para crear una.
+          Sin asignaturas todavía. Añade una en la Tabla o importa una guía/calendario.
         </p>
-      )}
-
-      {cards.map((card) => (
-        <div key={card.id} className="bg-white border border-gray-300 rounded-lg p-3 space-y-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            <input
-              value={card.nombre}
-              onChange={(e) => updateCard(card.id, { nombre: e.target.value })}
-              placeholder="Nombre de la asignatura"
-              className="font-medium px-2 py-1 border border-gray-300 rounded flex-1 min-w-40"
-            />
-            <label className="text-sm text-gray-600">
-              Vincular a:{' '}
-              <select
-                value={nombresAsignaturas.includes(card.nombre) ? card.nombre : ''}
-                onChange={(e) => e.target.value && updateCard(card.id, { nombre: e.target.value })}
-                className="border border-gray-300 rounded px-2 py-1"
-              >
-                <option value="">— elegir asignatura —</option>
-                {nombresAsignaturas.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button onClick={() => deleteCard(card.id)} className="text-red-500 hover:text-red-700 px-2" title="Eliminar tarjeta">
-              ✕
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+          {nombres.map((nombre) => (
+            <button
+              key={nombre}
+              onClick={() => setSelected(nombre)}
+              className="aspect-square bg-white border border-gray-300 rounded-lg shadow-sm hover:shadow-md hover:border-blue-400 flex items-center justify-center p-3 text-center text-sm font-medium text-gray-800"
+            >
+              {nombre}
             </button>
-          </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
 
+interface DetailProps {
+  nombre: string
+  onBack: () => void
+  subjects: Subject[]
+  cards: SubjectCard[]
+  setCards: Dispatch<SetStateAction<SubjectCard[]>>
+}
+
+function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProps) {
+  const horario = subjects.filter((s) => s.nombre === nombre)
+  const card = cards.find((c) => c.nombre === nombre)
+  const entregas = card?.items.filter((it) => it.tipo === 'entrega') ?? []
+  const clases = card?.items.filter((it) => it.tipo === 'clase') ?? []
+  const pesoPropio = horario.reduce((sum, s) => sum + (Number(s.peso) || 0), 0)
+  const pesoTarjetas = entregas.reduce((sum, it) => sum + (Number(it.peso) || 0), 0)
+
+  const updateItem = (itemId: string, patch: Partial<CardItem>) =>
+    setCards((old) =>
+      old.map((c) =>
+        c.nombre !== nombre ? c : { ...c, items: c.items.map((it) => (it.id === itemId ? { ...it, ...patch } : it)) },
+      ),
+    )
+
+  const deleteItem = (itemId: string) =>
+    setCards((old) =>
+      old.map((c) => (c.nombre !== nombre ? c : { ...c, items: c.items.filter((it) => it.id !== itemId) })),
+    )
+
+  const itemRow = (item: CardItem) => (
+    <tr key={item.id} className="border-t border-gray-100">
+      <td className="py-1 pr-2">
+        <input
+          value={item.titulo}
+          onChange={(e) => updateItem(item.id, { titulo: e.target.value })}
+          className="border border-gray-300 rounded px-1 py-0.5 w-full min-w-40"
+        />
+      </td>
+      <td className="py-1 pr-2">
+        <input
+          type="date"
+          value={item.fecha}
+          onChange={(e) => updateItem(item.id, { fecha: e.target.value })}
+          className="border border-gray-300 rounded px-1 py-0.5"
+        />
+      </td>
+      <td className="py-1 pr-2">
+        <input
+          value={item.hora}
+          onChange={(e) => updateItem(item.id, { hora: e.target.value })}
+          placeholder="HH:MM"
+          className="border border-gray-300 rounded px-1 py-0.5 w-20"
+        />
+      </td>
+      {item.tipo === 'entrega' && (
+        <td className="py-1 pr-2">
+          <input
+            type="number"
+            value={item.peso}
+            onChange={(e) => updateItem(item.id, { peso: Number(e.target.value) || 0 })}
+            className="border border-gray-300 rounded px-1 py-0.5 w-16"
+          />
+        </td>
+      )}
+      <td>
+        <button onClick={() => deleteItem(item.id)} className="text-red-500 hover:text-red-700 px-1" title="Eliminar">
+          ✕
+        </button>
+      </td>
+    </tr>
+  )
+
+  return (
+    <div className="bg-white border border-gray-300 rounded-lg p-4 space-y-4">
+      <div className="flex items-center gap-3">
+        <button onClick={onBack} className="text-gray-500 hover:text-gray-800">
+          ‹ Volver
+        </button>
+        <h2 className="text-lg font-semibold text-gray-800">{nombre}</h2>
+        <span className="text-sm text-gray-500 ml-auto">Peso total: {pesoPropio + pesoTarjetas}%</span>
+      </div>
+
+      <section>
+        <h3 className="text-sm font-medium text-gray-600 mb-1">Horario</h3>
+        {horario.length === 0 ? (
+          <p className="text-sm text-gray-400">Sin horario en la Tabla.</p>
+        ) : (
+          <ul className="text-sm text-gray-700 space-y-0.5">
+            {horario.map((s) => (
+              <li key={s.id}>
+                {s.dia} {s.horaInicio}–{s.horaFin} {s.profesor && `· ${s.profesor}`}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {(entregas.length > 0 || horario.some((s) => s.criterio)) && (
+        <section>
+          <h3 className="text-sm font-medium text-gray-600 mb-1">📌 Criterios de evaluación</h3>
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="text-left text-gray-500">
-                <th className="py-1 pr-2">Tipo</th>
-                <th className="py-1 pr-2">Título</th>
+                <th className="py-1 pr-2">Criterio</th>
                 <th className="py-1 pr-2">Fecha</th>
                 <th className="py-1 pr-2">Hora</th>
                 <th className="py-1 pr-2">Peso (%)</th>
                 <th />
               </tr>
             </thead>
-            <tbody>
-              {card.items.map((item) => (
-                <tr key={item.id} className="border-t border-gray-100">
-                  <td className="py-1 pr-2">
-                    <select
-                      value={item.tipo}
-                      onChange={(e) => updateItem(card.id, item.id, { tipo: e.target.value as CardItem['tipo'] })}
-                      className="border border-gray-300 rounded px-1 py-0.5"
-                    >
-                      <option value="entrega">📌 Entrega</option>
-                      <option value="clase">📖 Clase</option>
-                    </select>
-                  </td>
-                  <td className="py-1 pr-2">
-                    <input
-                      value={item.titulo}
-                      onChange={(e) => updateItem(card.id, item.id, { titulo: e.target.value })}
-                      className="border border-gray-300 rounded px-1 py-0.5 w-full min-w-40"
-                    />
-                  </td>
-                  <td className="py-1 pr-2">
-                    <input
-                      type="date"
-                      value={item.fecha}
-                      onChange={(e) => updateItem(card.id, item.id, { fecha: e.target.value })}
-                      className="border border-gray-300 rounded px-1 py-0.5"
-                    />
-                  </td>
-                  <td className="py-1 pr-2">
-                    <input
-                      value={item.hora}
-                      onChange={(e) => updateItem(card.id, item.id, { hora: e.target.value })}
-                      placeholder="HH:MM"
-                      className="border border-gray-300 rounded px-1 py-0.5 w-20"
-                    />
-                  </td>
-                  <td className="py-1 pr-2">
-                    <input
-                      type="number"
-                      value={item.peso}
-                      onChange={(e) => updateItem(card.id, item.id, { peso: Number(e.target.value) || 0 })}
-                      className="border border-gray-300 rounded px-1 py-0.5 w-16"
-                    />
-                  </td>
-                  <td>
-                    <button onClick={() => deleteItem(card.id, item.id)} className="text-red-500 hover:text-red-700 px-1" title="Eliminar">
-                      ✕
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
+            <tbody>{entregas.map(itemRow)}</tbody>
           </table>
-          <button onClick={() => addItem(card.id, 'entrega')} className="text-sm text-blue-600 hover:text-blue-800">
-            + Añadir fila
-          </button>
-        </div>
-      ))}
+        </section>
+      )}
+
+      {clases.length > 0 && (
+        <section>
+          <h3 className="text-sm font-medium text-gray-600 mb-1">📖 Sesiones de clase</h3>
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="text-left text-gray-500">
+                <th className="py-1 pr-2">Título</th>
+                <th className="py-1 pr-2">Fecha</th>
+                <th className="py-1 pr-2">Hora</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>{clases.map(itemRow)}</tbody>
+          </table>
+        </section>
+      )}
     </div>
   )
 }
