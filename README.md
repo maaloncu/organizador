@@ -1,51 +1,111 @@
-# Organizador Universitario
+# 🎓 No Puc Mès
 
-Organizador de asignaturas tipo Excel: horario de clases, criterios de evaluación y pesos, con importación automática desde guías docentes y calendarios académicos en PDF.
+**No Puc Mès** ("no puedo más", en catalán) es un organizador para estudiantes: horario, criterios de evaluación, entregas y calendario, todo en un sitio — con importación automática desde guías docentes y calendarios académicos en PDF, para que no tengas que teclearlo todo a mano.
 
-## Estado
+Funciona en el navegador y también como app de escritorio para Windows.
 
-- [x] Hito 1 — Grid editable (asignatura, día, horario, profesor, criterio, peso)
-- [x] Hito 2 — Importar PDF de guía docente y extraer tabla de evaluación
-- [x] Hito 3 — Vista calendario semanal/mensual con clases y entregas
-- [x] Hito 4 — Persistencia (localStorage) y exportar/importar JSON
-- [x] Hito 5 — Instalador de escritorio para Windows (Tauri)
-- [x] Hito 6 — Ficha por asignatura (Tarjetas) + import de guías/calendarios PDF directo al Calendario
+---
 
-## Uso
+## 📥 Instalación
+
+### Windows (recomendado si no eres desarrollador)
+
+1. Ve a la pestaña **[Releases](../../releases)** del repositorio.
+2. Descarga el instalador `.msi` o `.exe` de la última versión.
+3. Ejecútalo — no necesitas instalar Node, Rust ni nada más.
+
+> Si no ves ninguna Release todavía, alguien tiene que publicar una: en el repositorio, pestaña **Actions** → workflow **"Release Windows installer"** → **Run workflow**. Tarda unos minutos en compilar.
+
+### Desde el navegador (cualquier sistema operativo)
+
+Solo necesitas [Node.js](https://nodejs.org) instalado.
 
 ```bash
+git clone <url-del-repositorio>
+cd no-puc-mes
 npm install
-npm run dev       # http://localhost:5173
+npm run dev
 ```
 
-- Pestaña **Tabla**: edita las celdas haciendo clic. **+ Añadir asignatura** crea una fila vacía, **✕** la elimina.
-- Columna **Entrega**: fecha límite de esa fila (criterio de evaluación); aparece marcada en el calendario.
-- Pestaña **Calendario**: vista **Semana** (horario recurrente por día/hora) y **Mes** (clases del día + entregas con 📌, más las sesiones (📖) y entregas de PDFs importados, directamente, sin pasos intermedios).
-- **Importar guía docente (PDF)** / **Importar calendario (PDF)** (botones en la pestaña Tarjetas): extraen criterios de evaluación o sesiones con fecha del PDF y se asocian **automáticamente** por nombre (el del archivo) a una asignatura — si no existe todavía en la Tabla, se crea. Sin paso manual de "vincular". El calendario académico no entiende tablas de rotación muy irregulares (código de colores sin texto); para esos, mejor editar la Tabla/Tarjeta a mano.
-- Pestaña **Tarjetas**: una ficha cuadrada por asignatura (solo el nombre). Al hacer clic muestra el detalle completo — horario, criterios de evaluación y sesiones de clase — todo editable ahí mismo.
-- Los datos (Tabla + Tarjetas) se guardan solos en el navegador (localStorage). **Exportar JSON** descarga una copia de ambos; **Importar JSON** la carga (sustituye los datos actuales). Sigue aceptando JSONs exportados antes de que existieran las tarjetas.
+Abre `http://localhost:5173` en el navegador. Tus datos se guardan solos en ese navegador (no hace falta cuenta ni internet).
 
-## Stack
+---
 
-React + TypeScript + Vite + Tailwind CSS v4 + TanStack Table v8 + pdfjs-dist.
+## 📖 Guía de uso
 
-## Desarrollo
+### 🏠 Inicio
+
+La pantalla de bienvenida: cuántas asignaturas tienes, cuándo es tu próxima entrega o clase, y una lista de lo que se te viene encima ordenada por fecha, con un aviso de color (🔴 urgente, 🟡 esta semana, ⚪ más adelante).
+
+### 📋 Tabla
+
+El horario y los criterios de evaluación, como un Excel. Haz clic en cualquier celda para editarla.
+
+- **+ Añadir asignatura**: fila nueva vacía.
+- **✕**: elimina la fila.
+- **🔍 Buscar**: filtra por nombre de asignatura si tienes muchas.
+- Columna **Entrega**: la fecha límite de ese criterio — aparece marcada en el Calendario automáticamente.
+
+### 📅 Calendario
+
+- **Semana**: tu horario de clases recurrente, día y hora.
+- **Mes**: un calendario real, con navegación entre meses (y un botón "hoy" para volver rápido). Muestra las clases del día, las entregas (📌) y las sesiones importadas de un PDF (📖).
+
+### 🗂️ Tarjetas
+
+Una ficha por asignatura — solo el nombre, a modo de acceso rápido. Haz clic en una para ver (y editar) todo su detalle: horario, criterios de evaluación y sesiones de clase.
+
+**Importar PDF** (botones arriba de esta pestaña):
+
+- **📄 Importar guía docente**: sube el PDF de la guía docente de una asignatura. Si detecta una tabla de evaluación (criterio + peso %), la añade automáticamente.
+- **📅 Importar calendario**: sube un PDF con fechas de clases/sesiones (listados de lecciones, programas de clases teóricas...). Las sesiones detectadas van directas al Calendario.
+
+En ambos casos, la asignatura se identifica por el nombre del archivo — si no existe todavía en la Tabla, se crea sola. No hace falta vincular nada a mano.
+
+> Los PDFs muy irregulares (por ejemplo, calendarios de rotación con códigos en vez de texto) no se detectan bien — en esos casos, mejor rellenar la Tabla o la Tarjeta a mano.
+
+### Exportar / Importar
+
+Arriba a la derecha: **↓ Exportar** descarga una copia de todos tus datos en un archivo JSON (por si cambias de ordenador o quieres tener una copia de seguridad). **↑ Importar** carga un archivo así — sustituye los datos actuales.
+
+### 🌙 Modo oscuro
+
+El botón de sol/luna arriba a la derecha cambia el tema. Se recuerda para la próxima vez que abras la app.
+
+---
+
+## 🛠️ Para desarrolladores
+
+### Stack
+
+React + TypeScript + Vite + Tailwind CSS v4 + TanStack Table v8 + pdfjs-dist. Escritorio con [Tauri](https://tauri.app) v2.
+
+### Comandos
 
 ```bash
+npm run dev     # servidor local
 npm run build   # type-check + build de producción
 npm run test    # self-checks de src/lib
-npm run lint     # oxlint
+npm run lint    # oxlint
 ```
 
-## Windows
+### Compilar el instalador de Windows en local
 
-La app se empaqueta como escritorio con [Tauri](https://tauri.app) (`src-tauri/`).
+Requiere [Rust](https://rustup.rs/) instalado.
 
-- **Descargar**: cada tag `vX.Y.Z` dispara [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml), que compila un instalador `.msi`/`.exe` en un runner de Windows y lo publica como GitHub Release (borrador). También se puede lanzar a mano desde la pestaña Actions ("Run workflow") sin necesidad de tag.
-- **Instalar**: descarga el `.exe`/`.msi` de la Release y ejecútalo — no requiere Node ni Rust en la máquina del usuario final.
-- **Compilar en local** (requiere [Rust](https://rustup.rs/) instalado, solo para desarrolladores):
-  ```bash
-  npm install
-  npm run tauri build   # genera el instalador en src-tauri/target/release/bundle/
-  npm run tauri dev     # ventana de escritorio en modo desarrollo
-  ```
+```bash
+npm run tauri build   # genera el instalador en src-tauri/target/release/bundle/
+npm run tauri dev     # ventana de escritorio en modo desarrollo
+```
+
+En GitHub, cada tag `vX.Y.Z` (o un lanzamiento manual desde Actions) dispara [`.github/workflows/release-windows.yml`](.github/workflows/release-windows.yml), que compila el instalador en un runner de Windows y lo publica como Release en borrador.
+
+### Estado del proyecto
+
+- [x] Grid editable de asignaturas (horario, criterio, peso)
+- [x] Importar PDF de guía docente → tabla de evaluación
+- [x] Calendario semanal/mensual con clases y entregas
+- [x] Persistencia (localStorage) y exportar/importar JSON
+- [x] Instalador de escritorio para Windows (Tauri)
+- [x] Tarjetas por asignatura + import de guías/calendarios PDF directo al Calendario
+- [x] Rediseño visual, modo oscuro, buscador, panel de Inicio con próximas entregas

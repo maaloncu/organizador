@@ -1,5 +1,5 @@
 {
-  "name": "organizador",
+  "name": "no-puc-mes",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types scripts/criterios.selfcheck.ts && node --experimental-strip-types scripts/calendarSessions.selfcheck.ts && node --experimental-strip-types scripts/storage.selfcheck.ts",
+    "test": "node --experimental-strip-types scripts/criterios.selfcheck.ts && node --experimental-strip-types scripts/calendarSessions.selfcheck.ts && node --experimental-strip-types scripts/storage.selfcheck.ts && node --experimental-strip-types scripts/upcoming.selfcheck.ts",
     "tauri": "tauri"
   },
   "dependencies": {

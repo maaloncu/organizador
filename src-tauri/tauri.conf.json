@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Organizador Universitario",
+  "productName": "No Puc Mès",
   "version": "0.1.0",
-  "identifier": "com.maaloncu.organizador",
+  "identifier": "com.maaloncu.nopucmes",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Organizador Universitario",
+        "title": "No Puc Mès",
         "width": 1280,
         "height": 800,
         "minWidth": 900,

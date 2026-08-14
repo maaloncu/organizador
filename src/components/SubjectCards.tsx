@@ -73,20 +73,20 @@ export default function SubjectCards({ cards, setCards, subjects, setSubjects }:
         <button
           onClick={() => criterioInputRef.current?.click()}
           disabled={importing !== null}
-          className="px-3 py-1.5 bg-gray-700 text-white rounded hover:bg-gray-800 text-sm disabled:opacity-50"
+          className="px-3 py-1.5 bg-gray-700 dark:bg-gray-700 text-white rounded-lg hover:bg-gray-800 dark:hover:bg-gray-600 text-sm disabled:opacity-50 transition-colors"
         >
           {importing === 'criterios' ? 'Leyendo PDF…' : '📄 Importar guía docente (PDF)'}
         </button>
         <button
           onClick={() => sesionesInputRef.current?.click()}
           disabled={importing !== null}
-          className="px-3 py-1.5 bg-gray-700 text-white rounded hover:bg-gray-800 text-sm disabled:opacity-50"
+          className="px-3 py-1.5 bg-gray-700 dark:bg-gray-700 text-white rounded-lg hover:bg-gray-800 dark:hover:bg-gray-600 text-sm disabled:opacity-50 transition-colors"
         >
           {importing === 'sesiones' ? 'Leyendo PDF…' : '📅 Importar calendario (PDF)'}
         </button>
         <input ref={criterioInputRef} type="file" accept="application/pdf" onChange={(e) => handleImport(e, 'entrega')} className="hidden" />
         <input ref={sesionesInputRef} type="file" accept="application/pdf" onChange={(e) => handleImport(e, 'clase')} className="hidden" />
-        {importError && <span className="text-sm text-red-600">{importError}</span>}
+        {importError && <span className="text-sm text-red-600 dark:text-red-400">{importError}</span>}
       </div>
 
       {selected ? (
@@ -98,7 +98,7 @@ export default function SubjectCards({ cards, setCards, subjects, setSubjects }:
           setCards={setCards}
         />
       ) : nombres.length === 0 ? (
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-gray-500 dark:text-gray-400">
           Sin asignaturas todavía. Añade una en la Tabla o importa una guía/calendario.
         </p>
       ) : (
@@ -107,7 +107,7 @@ export default function SubjectCards({ cards, setCards, subjects, setSubjects }:
             <button
               key={nombre}
               onClick={() => setSelected(nombre)}
-              className="aspect-square bg-white border border-gray-300 rounded-lg shadow-sm hover:shadow-md hover:border-blue-400 flex items-center justify-center p-3 text-center text-sm font-medium text-gray-800"
+              className="aspect-square bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm hover:shadow-md hover:border-indigo-400 dark:hover:border-indigo-500 flex items-center justify-center p-3 text-center text-sm font-medium text-gray-800 dark:text-gray-100 transition-all"
             >
               {nombre}
             </button>
@@ -147,12 +147,12 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
     )
 
   const itemRow = (item: CardItem) => (
-    <tr key={item.id} className="border-t border-gray-100">
+    <tr key={item.id} className="border-t border-gray-100 dark:border-gray-700">
       <td className="py-1 pr-2">
         <input
           value={item.titulo}
           onChange={(e) => updateItem(item.id, { titulo: e.target.value })}
-          className="border border-gray-300 rounded px-1 py-0.5 w-full min-w-40"
+          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded px-1 py-0.5 w-full min-w-40"
         />
       </td>
       <td className="py-1 pr-2">
@@ -160,7 +160,7 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
           type="date"
           value={item.fecha}
           onChange={(e) => updateItem(item.id, { fecha: e.target.value })}
-          className="border border-gray-300 rounded px-1 py-0.5"
+          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded px-1 py-0.5"
         />
       </td>
       <td className="py-1 pr-2">
@@ -168,7 +168,7 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
           value={item.hora}
           onChange={(e) => updateItem(item.id, { hora: e.target.value })}
           placeholder="HH:MM"
-          className="border border-gray-300 rounded px-1 py-0.5 w-20"
+          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded px-1 py-0.5 w-20"
         />
       </td>
       {item.tipo === 'entrega' && (
@@ -177,7 +177,7 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
             type="number"
             value={item.peso}
             onChange={(e) => updateItem(item.id, { peso: Number(e.target.value) || 0 })}
-            className="border border-gray-300 rounded px-1 py-0.5 w-16"
+            className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded px-1 py-0.5 w-16"
           />
         </td>
       )}
@@ -190,21 +190,21 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
   )
 
   return (
-    <div className="bg-white border border-gray-300 rounded-lg p-4 space-y-4">
+    <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-4 shadow-sm">
       <div className="flex items-center gap-3">
-        <button onClick={onBack} className="text-gray-500 hover:text-gray-800">
+        <button onClick={onBack} className="text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400">
           ‹ Volver
         </button>
-        <h2 className="text-lg font-semibold text-gray-800">{nombre}</h2>
-        <span className="text-sm text-gray-500 ml-auto">Peso total: {pesoPropio + pesoTarjetas}%</span>
+        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">{nombre}</h2>
+        <span className="text-sm text-gray-500 dark:text-gray-400 ml-auto">Peso total: {pesoPropio + pesoTarjetas}%</span>
       </div>
 
       <section>
-        <h3 className="text-sm font-medium text-gray-600 mb-1">Horario</h3>
+        <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">Horario</h3>
         {horario.length === 0 ? (
-          <p className="text-sm text-gray-400">Sin horario en la Tabla.</p>
+          <p className="text-sm text-gray-400 dark:text-gray-500">Sin horario en la Tabla.</p>
         ) : (
-          <ul className="text-sm text-gray-700 space-y-0.5">
+          <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-0.5">
             {horario.map((s) => (
               <li key={s.id}>
                 {s.dia} {s.horaInicio}–{s.horaFin} {s.profesor && `· ${s.profesor}`}
@@ -216,10 +216,10 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
 
       {(entregas.length > 0 || horario.some((s) => s.criterio)) && (
         <section>
-          <h3 className="text-sm font-medium text-gray-600 mb-1">📌 Criterios de evaluación</h3>
+          <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">📌 Criterios de evaluación</h3>
           <table className="w-full text-sm border-collapse">
             <thead>
-              <tr className="text-left text-gray-500">
+              <tr className="text-left text-gray-500 dark:text-gray-400">
                 <th className="py-1 pr-2">Criterio</th>
                 <th className="py-1 pr-2">Fecha</th>
                 <th className="py-1 pr-2">Hora</th>
@@ -234,10 +234,10 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
 
       {clases.length > 0 && (
         <section>
-          <h3 className="text-sm font-medium text-gray-600 mb-1">📖 Sesiones de clase</h3>
+          <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">📖 Sesiones de clase</h3>
           <table className="w-full text-sm border-collapse">
             <thead>
-              <tr className="text-left text-gray-500">
+              <tr className="text-left text-gray-500 dark:text-gray-400">
                 <th className="py-1 pr-2">Título</th>
                 <th className="py-1 pr-2">Fecha</th>
                 <th className="py-1 pr-2">Hora</th>

@@ -1,1 +1,5 @@
 @import "tailwindcss";
+
+/* dark: se activa con la clase .dark en <html> (toggle manual), no solo con
+   prefers-color-scheme del sistema. */
+@custom-variant dark (&:where(.dark, .dark *));

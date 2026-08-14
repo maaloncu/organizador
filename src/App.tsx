@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import SubjectGrid from './components/SubjectGrid'
 import Calendar from './components/Calendar'
 import SubjectCards from './components/SubjectCards'
+import Dashboard from './components/Dashboard'
 import type { Subject, SubjectCard } from './types'
 import {
   loadFromStorage,
@@ -11,16 +12,39 @@ import {
   saveToStorage,
 } from './lib/storage'
 
-type Tab = 'grid' | 'calendario' | 'tarjetas'
+type Tab = 'inicio' | 'grid' | 'calendario' | 'tarjetas'
 
-const TAB_LABEL: Record<Tab, string> = { grid: 'Tabla', calendario: 'Calendario', tarjetas: 'Tarjetas' }
+const TAB_LABEL: Record<Tab, string> = {
+  inicio: '🏠 Inicio',
+  grid: '📋 Tabla',
+  calendario: '📅 Calendario',
+  tarjetas: '🗂️ Tarjetas',
+}
+
+const THEME_KEY = 'organizador:theme'
+
+function useDarkMode() {
+  const [dark, setDark] = useState(() => {
+    const saved = localStorage.getItem(THEME_KEY)
+    if (saved) return saved === 'dark'
+    return window.matchMedia('(prefers-color-scheme: dark)').matches
+  })
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+    localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light')
+  }, [dark])
+
+  return [dark, setDark] as const
+}
 
 function App() {
   const [data, setData] = useState<Subject[]>(loadFromStorage)
   const [cards, setCards] = useState<SubjectCard[]>(loadCardsFromStorage)
-  const [tab, setTab] = useState<Tab>('grid')
+  const [tab, setTab] = useState<Tab>('inicio')
   const [importError, setImportError] = useState<string | null>(null)
   const importRef = useRef<HTMLInputElement>(null)
+  const [dark, setDark] = useDarkMode()
 
   useEffect(() => saveToStorage(data), [data])
   useEffect(() => saveCardsToStorage(cards), [cards])
@@ -30,7 +54,7 @@ function App() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'organizador.json'
+    a.download = 'no-puc-mes.json'
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -50,44 +74,62 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
-      <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
-        <h1 className="text-2xl font-semibold text-gray-800">Organizador Universitario</h1>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={exportJson}
-            className="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-sm text-gray-700"
-          >
-            ↓ Exportar JSON
-          </button>
-          <button
-            onClick={() => importRef.current?.click()}
-            className="px-3 py-1.5 bg-white border border-gray-300 rounded hover:bg-gray-50 text-sm text-gray-700"
-          >
-            ↑ Importar JSON
-          </button>
-          <input ref={importRef} type="file" accept="application/json" onChange={importJson} className="hidden" />
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 transition-colors">
+      <header className="bg-linear-to-r from-indigo-600 to-violet-600 text-white">
+        <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h1 className="text-2xl font-bold flex items-center gap-2">🎓 No Puc Mès</h1>
+            <p className="text-indigo-100 text-sm">Organiza tu caos académico antes de que él te organice a ti.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setDark(!dark)}
+              title={dark ? 'Modo claro' : 'Modo oscuro'}
+              className="w-9 h-9 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+            >
+              {dark ? '☀️' : '🌙'}
+            </button>
+            <button
+              onClick={exportJson}
+              className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-medium transition-colors"
+            >
+              ↓ Exportar
+            </button>
+            <button
+              onClick={() => importRef.current?.click()}
+              className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-medium transition-colors"
+            >
+              ↑ Importar
+            </button>
+            <input ref={importRef} type="file" accept="application/json" onChange={importJson} className="hidden" />
+          </div>
         </div>
-      </div>
-      {importError && <p className="text-sm text-red-600 mb-3">{importError}</p>}
+      </header>
 
-      <div className="flex gap-2 mb-4">
-        {(['grid', 'calendario', 'tarjetas'] as const).map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`px-3 py-1.5 rounded text-sm font-medium ${
-              tab === t ? 'bg-gray-800 text-white' : 'bg-white text-gray-700 border border-gray-300'
-            }`}
-          >
-            {TAB_LABEL[t]}
-          </button>
-        ))}
-      </div>
+      <main className="max-w-6xl mx-auto px-6 py-6">
+        {importError && <p className="text-sm text-red-600 dark:text-red-400 mb-3">{importError}</p>}
 
-      {tab === 'grid' && <SubjectGrid data={data} setData={setData} />}
-      {tab === 'calendario' && <Calendar subjects={data} cards={cards} />}
-      {tab === 'tarjetas' && <SubjectCards cards={cards} setCards={setCards} subjects={data} setSubjects={setData} />}
+        <div className="flex gap-2 mb-5 flex-wrap">
+          {(['inicio', 'grid', 'calendario', 'tarjetas'] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                tab === t
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-600'
+              }`}
+            >
+              {TAB_LABEL[t]}
+            </button>
+          ))}
+        </div>
+
+        {tab === 'inicio' && <Dashboard subjects={data} cards={cards} />}
+        {tab === 'grid' && <SubjectGrid data={data} setData={setData} />}
+        {tab === 'calendario' && <Calendar subjects={data} cards={cards} />}
+        {tab === 'tarjetas' && <SubjectCards cards={cards} setCards={setCards} subjects={data} setSubjects={setData} />}
+      </main>
     </div>
   )
 }
