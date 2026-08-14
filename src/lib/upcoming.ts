@@ -47,6 +47,14 @@ export function countdownLabel(days: number): string {
   return `en ${days} días`
 }
 
+// Una frase corta para el Dashboard — no un panel más, solo el tono.
+export function moodMessage(nextDays: number | null, estaSemana: number): string {
+  if (nextDays === null) return '🌤️ Nada urgente por ahora. Buen momento para adelantar algo.'
+  if (nextDays <= 1) return '🔥 Tienes algo muy pronto — no lo dejes para última hora.'
+  if (estaSemana > 0) return '👀 Esta semana tienes movidas, pero vas con tiempo.'
+  return '✅ Todo bajo control.'
+}
+
 export function urgencyClasses(days: number): string {
   if (days <= 1) return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
   if (days <= 3) return 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'

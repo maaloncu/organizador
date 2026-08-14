@@ -1,12 +1,20 @@
 import { useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { emptyCardItem, emptyRow, type CardItem, type Subject, type SubjectCard } from '../types'
 import { extractCriterios, extractSessions } from '../lib/pdfParser'
+import { calcularNota, ESTADO_COLOR, ESTADO_DOT, type GradeEstado } from '../lib/grade'
 
 interface Props {
   cards: SubjectCard[]
   setCards: Dispatch<SetStateAction<SubjectCard[]>>
   subjects: Subject[]
   setSubjects: Dispatch<SetStateAction<Subject[]>>
+}
+
+function siguienteNombreLibre(existentes: string[]): string {
+  if (!existentes.includes('Nueva asignatura')) return 'Nueva asignatura'
+  let i = 2
+  while (existentes.includes(`Nueva asignatura ${i}`)) i++
+  return `Nueva asignatura ${i}`
 }
 
 export default function SubjectCards({ cards, setCards, subjects, setSubjects }: Props) {
@@ -31,6 +39,22 @@ export default function SubjectCards({ cards, setCards, subjects, setSubjects }:
     setSelected(nombre)
   }
 
+  const crearAsignatura = () => {
+    const nombre = siguienteNombreLibre(nombres)
+    setSubjects((old) => [...old, { ...emptyRow(), nombre }])
+    setSelected(nombre)
+  }
+
+  // Renombra a la vez la fila del grid y la tarjeta — mantiene el vínculo
+  // (que es por nombre) sincronizado en los dos sitios a la vez.
+  const renameSubject = (oldNombre: string, newNombre: string) => {
+    const nombre = newNombre.trim()
+    if (!nombre || nombre === oldNombre) return
+    setSubjects((old) => old.map((s) => (s.nombre === oldNombre ? { ...s, nombre } : s)))
+    setCards((old) => old.map((c) => (c.nombre === oldNombre ? { ...c, nombre } : c)))
+    setSelected(nombre)
+  }
+
   const handleImport = async (e: ChangeEvent<HTMLInputElement>, tipo: CardItem['tipo']) => {
     const file = e.target.files?.[0]
     e.target.value = ''
@@ -38,15 +62,15 @@ export default function SubjectCards({ cards, setCards, subjects, setSubjects }:
     setImporting(tipo === 'entrega' ? 'criterios' : 'sesiones')
     setImportError(null)
     try {
-      const nombre = file.name.replace(/\.pdf$/i, '')
+      const nombreArchivo = file.name.replace(/\.pdf$/i, '')
       if (tipo === 'entrega') {
-        const criterios = await extractCriterios(file)
+        const { criterios, nombre } = await extractCriterios(file)
         if (criterios.length === 0) {
           setImportError('No se detectaron criterios de evaluación (busca líneas con un %).')
           return
         }
         addOrMergeCard(
-          nombre,
+          nombre ?? nombreArchivo,
           criterios.map((c) => ({ ...emptyCardItem('entrega' as const), titulo: c.criterio, peso: c.peso })),
         )
       } else {
@@ -56,7 +80,7 @@ export default function SubjectCards({ cards, setCards, subjects, setSubjects }:
           return
         }
         addOrMergeCard(
-          nombre,
+          nombreArchivo,
           sesiones.map((s) => ({ ...emptyCardItem('clase' as const), titulo: s.titulo, fecha: s.fecha, hora: s.hora })),
         )
       }
@@ -96,22 +120,33 @@ export default function SubjectCards({ cards, setCards, subjects, setSubjects }:
           subjects={subjects}
           cards={cards}
           setCards={setCards}
+          onRename={(n) => renameSubject(selected, n)}
         />
-      ) : nombres.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">
-          Sin asignaturas todavía. Añade una en la Tabla o importa una guía/calendario.
-        </p>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {nombres.map((nombre) => (
-            <button
-              key={nombre}
-              onClick={() => setSelected(nombre)}
-              className="aspect-square bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm hover:shadow-md hover:border-indigo-400 dark:hover:border-indigo-500 flex items-center justify-center p-3 text-center text-sm font-medium text-gray-800 dark:text-gray-100 transition-all"
-            >
-              {nombre}
-            </button>
-          ))}
+          {nombres.map((nombre) => {
+            const card = cards.find((c) => c.nombre === nombre)
+            const estado = card ? calcularNota(card.items.filter((it) => it.tipo === 'entrega')).estado : null
+            return (
+              <button
+                key={nombre}
+                onClick={() => setSelected(nombre)}
+                className="relative aspect-square bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 hover:border-indigo-400 dark:hover:border-indigo-500 flex items-center justify-center p-3 text-center text-sm font-medium text-gray-800 dark:text-gray-100 transition-all"
+              >
+                {estado && estado !== 'sin-datos' && (
+                  <span className={`absolute top-2 right-2 w-2.5 h-2.5 rounded-full ${ESTADO_DOT[estado]}`} title={estado} />
+                )}
+                {nombre}
+              </button>
+            )
+          })}
+          <button
+            onClick={crearAsignatura}
+            className="aspect-square border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl flex flex-col items-center justify-center gap-1 p-3 text-sm font-medium text-gray-400 dark:text-gray-500 hover:border-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-400 transition-colors"
+          >
+            <span className="text-2xl">+</span>
+            Nueva asignatura
+          </button>
         </div>
       )}
     </div>
@@ -121,18 +156,19 @@ export default function SubjectCards({ cards, setCards, subjects, setSubjects }:
 interface DetailProps {
   nombre: string
   onBack: () => void
+  onRename: (nuevoNombre: string) => void
   subjects: Subject[]
   cards: SubjectCard[]
   setCards: Dispatch<SetStateAction<SubjectCard[]>>
 }
 
-function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProps) {
+function SubjectDetail({ nombre, onBack, onRename, subjects, cards, setCards }: DetailProps) {
+  const [nombreDraft, setNombreDraft] = useState(nombre)
   const horario = subjects.filter((s) => s.nombre === nombre)
   const card = cards.find((c) => c.nombre === nombre)
   const entregas = card?.items.filter((it) => it.tipo === 'entrega') ?? []
   const clases = card?.items.filter((it) => it.tipo === 'clase') ?? []
-  const pesoPropio = horario.reduce((sum, s) => sum + (Number(s.peso) || 0), 0)
-  const pesoTarjetas = entregas.reduce((sum, it) => sum + (Number(it.peso) || 0), 0)
+  const nota = calcularNota(entregas)
 
   const updateItem = (itemId: string, patch: Partial<CardItem>) =>
     setCards((old) =>
@@ -146,40 +182,72 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
       old.map((c) => (c.nombre !== nombre ? c : { ...c, items: c.items.filter((it) => it.id !== itemId) })),
     )
 
+  const addItem = (tipo: CardItem['tipo']) =>
+    setCards((old) => {
+      const existing = old.find((c) => c.nombre === nombre)
+      if (existing) return old.map((c) => (c === existing ? { ...c, items: [...c.items, emptyCardItem(tipo)] } : c))
+      return [...old, { id: crypto.randomUUID(), nombre, items: [emptyCardItem(tipo)] }]
+    })
+
+  const inputCls =
+    'border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded px-1 py-0.5'
+
   const itemRow = (item: CardItem) => (
     <tr key={item.id} className="border-t border-gray-100 dark:border-gray-700">
       <td className="py-1 pr-2">
         <input
           value={item.titulo}
           onChange={(e) => updateItem(item.id, { titulo: e.target.value })}
-          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded px-1 py-0.5 w-full min-w-40"
+          className={`${inputCls} w-full min-w-40`}
         />
       </td>
       <td className="py-1 pr-2">
-        <input
-          type="date"
-          value={item.fecha}
-          onChange={(e) => updateItem(item.id, { fecha: e.target.value })}
-          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded px-1 py-0.5"
-        />
+        <input type="date" value={item.fecha} onChange={(e) => updateItem(item.id, { fecha: e.target.value })} className={inputCls} />
       </td>
       <td className="py-1 pr-2">
         <input
           value={item.hora}
           onChange={(e) => updateItem(item.id, { hora: e.target.value })}
           placeholder="HH:MM"
-          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded px-1 py-0.5 w-20"
+          className={`${inputCls} w-20`}
         />
       </td>
       {item.tipo === 'entrega' && (
-        <td className="py-1 pr-2">
-          <input
-            type="number"
-            value={item.peso}
-            onChange={(e) => updateItem(item.id, { peso: Number(e.target.value) || 0 })}
-            className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-800 dark:text-gray-100 rounded px-1 py-0.5 w-16"
-          />
-        </td>
+        <>
+          <td className="py-1 pr-2">
+            <input
+              type="number"
+              value={item.peso}
+              onChange={(e) => updateItem(item.id, { peso: Number(e.target.value) || 0 })}
+              className={`${inputCls} w-16`}
+            />
+          </td>
+          <td className="py-1 pr-2">
+            <input
+              type="number"
+              min={0}
+              max={10}
+              step={0.1}
+              value={item.nota}
+              onChange={(e) => updateItem(item.id, { nota: e.target.value })}
+              placeholder="—"
+              className={`${inputCls} w-16`}
+            />
+          </td>
+          <td className="py-1 pr-2">
+            <input
+              type="number"
+              min={0}
+              max={10}
+              step={0.1}
+              value={item.notaMinima}
+              onChange={(e) => updateItem(item.id, { notaMinima: e.target.value })}
+              placeholder="—"
+              className={`${inputCls} w-16`}
+              title="Nota mínima exigida en este criterio para que cuente la media"
+            />
+          </td>
+        </>
       )}
       <td>
         <button onClick={() => deleteItem(item.id)} className="text-red-500 hover:text-red-700 px-1" title="Eliminar">
@@ -191,12 +259,25 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
 
   return (
     <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 space-y-4 shadow-sm">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 flex-wrap">
         <button onClick={onBack} className="text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400">
           ‹ Volver
         </button>
-        <h2 className="text-lg font-semibold text-gray-800 dark:text-gray-100">{nombre}</h2>
-        <span className="text-sm text-gray-500 dark:text-gray-400 ml-auto">Peso total: {pesoPropio + pesoTarjetas}%</span>
+        <input
+          value={nombreDraft}
+          onChange={(e) => setNombreDraft(e.target.value)}
+          onBlur={() => onRename(nombreDraft)}
+          className="text-lg font-semibold text-gray-800 dark:text-gray-100 bg-transparent border-b border-transparent hover:border-gray-300 dark:hover:border-gray-600 focus:border-indigo-400 outline-none px-0.5"
+        />
+        {nota.nota !== null && (
+          <span className={`text-sm font-semibold px-2 py-1 rounded-full ${ESTADO_COLOR[nota.estado as GradeEstado]}`}>
+            Nota: {nota.nota}
+            {nota.bajoMinima && ' · no llega a la mínima'}
+          </span>
+        )}
+        <span className="text-sm text-gray-500 dark:text-gray-400 ml-auto">
+          Peso calificado: {nota.pesoCalificado}%
+        </span>
       </div>
 
       <section>
@@ -214,9 +295,11 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
         )}
       </section>
 
-      {(entregas.length > 0 || horario.some((s) => s.criterio)) && (
-        <section>
-          <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">📌 Criterios de evaluación</h3>
+      <section>
+        <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">📌 Criterios de evaluación</h3>
+        {entregas.length === 0 ? (
+          <p className="text-sm text-gray-400 dark:text-gray-500">Sin criterios todavía.</p>
+        ) : (
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="text-left text-gray-500 dark:text-gray-400">
@@ -224,17 +307,26 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
                 <th className="py-1 pr-2">Fecha</th>
                 <th className="py-1 pr-2">Hora</th>
                 <th className="py-1 pr-2">Peso (%)</th>
+                <th className="py-1 pr-2">Nota</th>
+                <th className="py-1 pr-2" title="Nota mínima exigida">
+                  Mínima
+                </th>
                 <th />
               </tr>
             </thead>
             <tbody>{entregas.map(itemRow)}</tbody>
           </table>
-        </section>
-      )}
+        )}
+        <button onClick={() => addItem('entrega')} className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline mt-1">
+          + Añadir criterio
+        </button>
+      </section>
 
-      {clases.length > 0 && (
-        <section>
-          <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">📖 Sesiones de clase</h3>
+      <section>
+        <h3 className="text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">📖 Sesiones de clase</h3>
+        {clases.length === 0 ? (
+          <p className="text-sm text-gray-400 dark:text-gray-500">Sin sesiones todavía.</p>
+        ) : (
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="text-left text-gray-500 dark:text-gray-400">
@@ -246,8 +338,11 @@ function SubjectDetail({ nombre, onBack, subjects, cards, setCards }: DetailProp
             </thead>
             <tbody>{clases.map(itemRow)}</tbody>
           </table>
-        </section>
-      )}
+        )}
+        <button onClick={() => addItem('clase')} className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline mt-1">
+          + Añadir sesión
+        </button>
+      </section>
     </div>
   )
 }

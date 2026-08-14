@@ -34,6 +34,8 @@ export interface CardItem {
   fecha: string // ISO yyyy-mm-dd, puede quedar vacía (el usuario la rellena)
   hora: string // HH:MM, opcional
   peso: number // %, solo relevante si tipo === 'entrega'
+  nota: string // 0-10, vacío = sin calificar todavía. Solo entrega.
+  notaMinima: string // 0-10, vacío = sin mínima exigida. Solo entrega.
 }
 
 export interface SubjectCard {
@@ -49,4 +51,6 @@ export const emptyCardItem = (tipo: CardItem['tipo']): CardItem => ({
   fecha: '',
   hora: '',
   peso: 0,
+  nota: '',
+  notaMinima: '',
 })

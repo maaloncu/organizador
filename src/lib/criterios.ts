@@ -24,3 +24,22 @@ export function parseCriteriosFromLines(lines: string[]): Criterio[] {
   }
   return criterios
 }
+
+// ponytail: solo reconoce guías que rotulan el nombre explícitamente
+// ("Asignatura: X", "Guía docente de X"). No intenta adivinar "la línea más
+// grande de la cabecera" — en muchas guías esa línea es el logo/universidad,
+// no la asignatura, y equivocarse en silencio es peor que no detectar nada.
+// Si no encuentra nada, el caller cae al nombre del archivo.
+const LABEL_RE = /^(?:asignatura|nombre de la asignatura|denominaci[oó]n de la asignatura)\s*:?\s*(.+)/i
+const GUIA_RE = /^gu[ií]a docente(?:\s+de(?:\s+la\s+asignatura)?)?\s*[:\-–—]?\s*(.+)/i
+
+export function detectSubjectName(lines: string[]): string | null {
+  for (const rawLine of lines.slice(0, 40)) {
+    const line = rawLine.trim()
+    const m = line.match(LABEL_RE) ?? line.match(GUIA_RE)
+    if (!m) continue
+    const name = m[1].trim().replace(/[.:\-–\s]+$/, '')
+    if (name.length >= 3) return name
+  }
+  return null
+}

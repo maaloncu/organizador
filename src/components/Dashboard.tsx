@@ -1,4 +1,4 @@
-import { collectUpcoming, countdownLabel, daysUntil, urgencyClasses } from '../lib/upcoming'
+import { collectUpcoming, countdownLabel, daysUntil, moodMessage, urgencyClasses } from '../lib/upcoming'
 import type { Subject, SubjectCard } from '../types'
 
 function StatTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
@@ -16,9 +16,12 @@ export default function Dashboard({ subjects, cards }: { subjects: Subject[]; ca
   const asignaturas = new Set(subjects.map((s) => s.nombre).filter(Boolean)).size
   const proxima = upcoming[0]
   const estaSemana = upcoming.filter((it) => it.tipo === 'entrega' && daysUntil(it.fecha) <= 7).length
+  const mood = moodMessage(proxima ? daysUntil(proxima.fecha) : null, estaSemana)
 
   return (
     <div className="space-y-4">
+      <p className="text-gray-600 dark:text-gray-300">{mood}</p>
+
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <StatTile label="Asignaturas" value={String(asignaturas)} />
         <StatTile
@@ -38,7 +41,7 @@ export default function Dashboard({ subjects, cards }: { subjects: Subject[]; ca
         ) : (
           <ul className="divide-y divide-gray-100 dark:divide-gray-700">
             {upcoming.slice(0, 8).map((it, i) => (
-              <li key={i} className="flex items-center gap-3 py-2">
+              <li key={i} className="flex items-center gap-3 py-2 px-2 -mx-2 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900/40 transition-colors">
                 <span className="text-lg">{it.tipo === 'entrega' ? '📌' : '📖'}</span>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium text-gray-800 dark:text-gray-100 truncate">

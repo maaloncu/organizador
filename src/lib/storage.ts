@@ -63,6 +63,8 @@ export function mergeImportedCards(parsed: unknown): SubjectCard[] {
           fecha: typeof it.fecha === 'string' ? it.fecha : '',
           hora: typeof it.hora === 'string' ? it.hora : '',
           peso: Number(it.peso) || 0,
+          nota: typeof it.nota === 'string' ? it.nota : '',
+          notaMinima: typeof it.notaMinima === 'string' ? it.notaMinima : '',
         } satisfies CardItem
       }),
     } satisfies SubjectCard

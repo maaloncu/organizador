@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { collectUpcoming, countdownLabel, daysUntil } from '../src/lib/upcoming.ts'
+import { collectUpcoming, countdownLabel, daysUntil, moodMessage } from '../src/lib/upcoming.ts'
 import { emptyRow } from '../src/types.ts'
 
 // daysUntil / countdownLabel around a fixed "today"
@@ -36,5 +36,11 @@ assert.equal(merged[0].fecha, '2026-08-20', 'earlier date sorts first')
 assert.equal(merged[0].tipo, 'clase')
 assert.equal(merged[1].fecha, '2026-09-01')
 assert.equal(merged[1].titulo, 'Examen')
+
+// moodMessage: picks a tone from the closest deadline
+assert.ok(moodMessage(null, 0).includes('Nada urgente'))
+assert.ok(moodMessage(1, 0).includes('muy pronto'))
+assert.ok(moodMessage(5, 2).includes('Esta semana'))
+assert.ok(moodMessage(10, 0).includes('bajo control'))
 
 console.log('upcoming.selfcheck: OK')

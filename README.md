@@ -53,16 +53,24 @@ El horario y los criterios de evaluación, como un Excel. Haz clic en cualquier 
 
 ### 🗂️ Tarjetas
 
-Una ficha por asignatura — solo el nombre, a modo de acceso rápido. Haz clic en una para ver (y editar) todo su detalle: horario, criterios de evaluación y sesiones de clase.
+Una ficha por asignatura — solo el nombre, a modo de acceso rápido (con un puntito de color si ya tienes notas puestas: 🔴 suspenso, 🟡 aprobado, 🟢 notable/sobresaliente). Haz clic en una para ver y editar todo su detalle:
+
+- **Horario** (el de la Tabla para esa asignatura).
+- **Nombre**: editable ahí mismo, arriba del todo — cambia a la vez la fila de la Tabla y la tarjeta, no hace falta tocar las dos por separado.
+- **Criterios de evaluación**: criterio, fecha, peso, y dos columnas nuevas — **Nota** (lo que has sacado) y **Mínima** (si ese criterio exige un mínimo para que cuente, p. ej. "mínimo un 5 en el examen"). Con eso calcula la **nota final** de la asignatura (media ponderada por peso) y la marca de color: si algún criterio no llega a su mínima, la asignatura sale en rojo aunque la media dé más de un 5 — igual que en la vida real.
+- **Sesiones de clase**: lo que traiga un calendario importado.
+- **+ Nueva asignatura**: crea una tarjeta (y su fila en la Tabla) desde cero, sin necesidad de PDF.
 
 **Importar PDF** (botones arriba de esta pestaña):
 
-- **📄 Importar guía docente**: sube el PDF de la guía docente de una asignatura. Si detecta una tabla de evaluación (criterio + peso %), la añade automáticamente.
+- **📄 Importar guía docente**: sube el PDF de la guía docente de una asignatura. Si detecta una tabla de evaluación (criterio + peso %), la añade automáticamente. Intenta leer el nombre de la asignatura del propio PDF (busca "Asignatura:", "Guía docente de..."); si no lo encuentra, usa el nombre del archivo — siempre puedes corregirlo a mano en el detalle.
 - **📅 Importar calendario**: sube un PDF con fechas de clases/sesiones (listados de lecciones, programas de clases teóricas...). Las sesiones detectadas van directas al Calendario.
 
-En ambos casos, la asignatura se identifica por el nombre del archivo — si no existe todavía en la Tabla, se crea sola. No hace falta vincular nada a mano.
+En ambos casos, si la asignatura no existe todavía en la Tabla, se crea sola. No hace falta vincular nada a mano.
 
 > Los PDFs muy irregulares (por ejemplo, calendarios de rotación con códigos en vez de texto) no se detectan bien — en esos casos, mejor rellenar la Tabla o la Tarjeta a mano.
+
+La fecha de "hoy" para todo esto (Inicio, Calendario, cuentas atrás) es la del sistema — cambia el reloj del ordenador y verás que se actualiza sola.
 
 ### Exportar / Importar
 
@@ -109,3 +117,5 @@ En GitHub, cada tag `vX.Y.Z` (o un lanzamiento manual desde Actions) dispara [`.
 - [x] Instalador de escritorio para Windows (Tauri)
 - [x] Tarjetas por asignatura + import de guías/calendarios PDF directo al Calendario
 - [x] Rediseño visual, modo oscuro, buscador, panel de Inicio con próximas entregas
+- [x] Detección del nombre de asignatura dentro del PDF, crear/renombrar asignaturas a mano
+- [x] Notas por criterio con mínima exigida, nota final calculada y código de colores

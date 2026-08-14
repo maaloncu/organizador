@@ -85,19 +85,19 @@ function App() {
             <button
               onClick={() => setDark(!dark)}
               title={dark ? 'Modo claro' : 'Modo oscuro'}
-              className="w-9 h-9 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+              className="w-9 h-9 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 hover:scale-105 transition-all"
             >
               {dark ? '☀️' : '🌙'}
             </button>
             <button
               onClick={exportJson}
-              className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-medium transition-colors"
+              className="px-3 py-1.5 bg-white/10 hover:bg-white/20 hover:scale-105 rounded-lg text-sm font-medium transition-all"
             >
               ↓ Exportar
             </button>
             <button
               onClick={() => importRef.current?.click()}
-              className="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-medium transition-colors"
+              className="px-3 py-1.5 bg-white/10 hover:bg-white/20 hover:scale-105 rounded-lg text-sm font-medium transition-all"
             >
               ↑ Importar
             </button>
@@ -109,15 +109,15 @@ function App() {
       <main className="max-w-6xl mx-auto px-6 py-6">
         {importError && <p className="text-sm text-red-600 dark:text-red-400 mb-3">{importError}</p>}
 
-        <div className="flex gap-2 mb-5 flex-wrap">
+        <div className="inline-flex gap-1 mb-5 p-1 bg-gray-100 dark:bg-gray-900 rounded-xl">
           {(['inicio', 'grid', 'calendario', 'tarjetas'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+              className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-all ${
                 tab === t
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-indigo-300 dark:hover:border-indigo-600'
+                  ? 'bg-white dark:bg-gray-700 text-indigo-600 dark:text-indigo-400 shadow-sm scale-105'
+                  : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200'
               }`}
             >
               {TAB_LABEL[t]}
